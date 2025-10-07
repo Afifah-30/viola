@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SMKN 1 Purbalingga - Data Entry Siswa Baru</title>
+    <!-- Memuat Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Menggunakan font Inter */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f7f7;
+        }
+        /* Style untuk langkah aktif */
+        .step-active {
+            background-color: #10b981; /* emerald-500 */
+            color: white;
+            font-weight: 600;
+        }
+        /* Styling untuk loading spinner */
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid #fff;
+            border-radius: 50%;
+            width: 16px;
+            height: 16px;
+            animation: spin 1s linear infinite;
+            margin-right: 8px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 sm:p-8">
+
+    <!-- Kontainer Utama Aplikasi -->
+    <div id="app" class="max-w-4xl mx-auto bg-white shadow-2xl rounded-xl p-6 sm:p-10">
+
+        <!-- Header -->
+        <header class="text-center mb-8">
+            <h1 class="text-3xl sm:text-4xl font-extrabold text-gray-800 tracking-tight">SMKN 1 Purbalingga</h1>
+            <p class="text-xl text-emerald-600 mt-1">Formulir Data Entry Siswa Baru (PPDB)</p>
+            <p id="auth-status" class="text-xs mt-3 p-2 bg-gray-100 rounded-lg text-gray-600">
+                <span id="loading-auth" class="flex items-center justify-center">Memuat otentikasi...</span>
+            </p>
+        </header>
+
+        <!-- Indikator Langkah (Multi-Step Progress Bar) -->
+        <div class="flex justify-between items-center mb-8 border-b pb-4">
+            <div id="step-1-indicator" class="flex-1 text-center py-2 px-1 rounded-full text-gray-700 transition duration-300 border-2 border-emerald-500 bg-emerald-500 text-white shadow-md">
+                1. Data Siswa
+            </div>
+            <div class="w-8 h-0.5 bg-gray-300 mx-1"></div>
+            <div id="step-2-indicator" class="flex-1 text-center py-2 px-1 rounded-full text-gray-700 transition duration-300 border-2 border-gray-300">
+                2. Data Orang Tua
+            </div>
+            <div class="w-8 h-0.5 bg-gray-300 mx-1"></div>
+            <div id="step-3-indicator" class="flex-1 text-center py-2 px-1 rounded-full text-gray-700 transition duration-300 border-2 border-gray-300">
+                3. Konfirmasi
+            </div>
+        </div>
+
+        <!-- Bagian Formulir yang Dinamis -->
+        <form id="data-form" onsubmit="event.preventDefault(); submitForm();">
+
+            <!-- Pesan Status Global (Error/Success) -->
+            <div id="message-box" class="hidden p-4 rounded-lg text-sm mb-6 transition-opacity duration-300" role="alert"></div>
+
+            <!-- STEP 1: Data Siswa -->
+            <section id="step-1" class="space-y-6">
+                <h2 class="text-2xl font-semibold text-gray-800 mb-4 border-b pb-2">Langkah 1: Data Pribadi & Sekolah Asal</h2>
+
+                <div>
+                    <label for="nisn" class="block text-sm font-medium text-gray-700 mb-1">NISN (Nomor Induk Siswa Nasional) <span class="text-red-500">*</span></label>
+                    <input type="text" id="nisn" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-emerald-500 focus:border-emerald-500 transition">
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label for="nama_lengkap" class="block text-sm font-medium text-gray-700 mb-1">Nama Lengkap <span class="text-red-500">*</span></label>
+                        <input type="text" id="nama_lengkap" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-emerald-500 focus:border-emerald-500 transition">
+                    </div>
+                    <div>
+                        <label for="jurusan" class="block text-sm font-medium text-gray-700 mb-1">Jurusan Diterima <span class="text-red-500">*</span></label>
+                        <select id="jurusan" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-emerald-500 focus:border-emerald-500 transition bg-white">
+                            <option value="">Pilih Jurusan</option>
+                            <option value="TJKT">Teknik Jaringan Komputer dan Telekomunikasi (TJKT)</option>
+                            <option value="RPL">Rekayasa Perangkat Lunak (RPL)</option>
+                            <option value="AKL">Akuntansi dan Keuangan Lembaga (AKL)</option>
+                            <option value="MPLB">Manajemen Perkantoran dan Layanan Bisnis (MPLB)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div>
+                        <label for="tempat_lahir" class="block text-sm font-medium text-gray-700 mb-1">Tempat Lahir <span class="text-red-500">*</span></label>
+                        <input type="text" id="tempat_lahir" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-emerald-500 focus:border-emerald-500 transition">
+                    </div>
+                    <div>
+                        <label for="tanggal_lahir" class="block text-sm font-medium text-gray-700 mb-1">Tanggal Lahir <span class="text-red-500">*</span></label>
+                        <input type="date" id="tanggal_lahir" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-emerald-500 focus:border-emerald-500 transition">
+                    </div>
+                    <div>
+                        <label for="hp_siswa" class="block text-sm font-medium text-gray-700 mb-1">Nomor HP Siswa <span class="text-red-500">*</span></label>
+                        <input type="tel" id="hp_siswa" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-emerald-500 focus:border-emerald-500 transition">
+                    </div>
+                </div>
+
+                <h3 class="text-xl font-medium text-gray-700 mt-8 mb-4">Data Sekolah Asal</h3>
+                <div>
+                    <label for="sekolah_asal" class="block text-sm font-medium text-gray-700 mb-1">Nama Sekolah Asal (SMP/MTs) <span class="text-red-500">*</span></label>
+                    <input type="text" id="sekolah_asal" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-emerald-500 focus:border-emerald-500 transition">
+                </div>
+                
+                <div class="flex justify-end pt-4">
+                    <button type="button" onclick="nextStep()" class="w-full md:w-auto px-6 py-3 bg-emerald-600 text-white font-semibold rounded-lg shadow-md hover:bg-emerald-700 transition duration-300">
+                        Lanjut ke Data Orang Tua &rarr;
+                    </button>
+                </div>
+            </section>
+
+            <!-- STEP 2: Data Orang Tua -->
+            <section id="step-2" class="space-y-6 hidden">
+                <h2 class="text-2xl font-semibold text-gray-800 mb-4 border-b pb-2">Langkah 2: Data Orang Tua / Wali</h2>
+
+                <h3 class="text-xl font-medium text-gray-700 mb-2">Data Ayah Kandung</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label for="ayah_nama" class="block text-sm font-medium text-gray-700 mb-1">Nama Ayah <span class="text-red-500">*</span></label>
+                        <input type="text" id="ayah_nama" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-emerald-500 focus:border-emerald-500 transition">
+                    </div>
+                    <div>
+                        <label for="ayah_pekerjaan" class="block text-sm font-medium text-gray-700 mb-1">Pekerjaan Ayah <span class="text-red-500">*</span></label>
+                        <input type="text" id="ayah_pekerjaan" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-emerald-500 focus:border-emerald-500 transition">
+                    </div>
+                    <div>
+                        <label for="ayah_hp" class="block text-sm font-medium text-gray-700 mb-1">Nomor HP Ayah <span class="text-red-500">*</span></label>
+                        <input type="tel" id="ayah_hp" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-emerald-500 focus:border-emerald-500 transition">
+                    </div>
+                    <div>
+                        <label for="ayah_pendidikan" class="block text-sm font-medium text-gray-700 mb-1">Pendidikan Terakhir Ayah</label>
+                        <select id="ayah_pendidikan" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-emerald-500 focus:border-emerald-500 transition bg-white">
+                            <option value="SD">SD</option>
+                            <option value="SMP">SMP</option>
+                            <option value="SMA">SMA/SMK</option>
+                            <option value="D3">D3</option>
+                            <option value="S1">S1</option>
+                            <option value="S2">S2</option>
+                            <option value="Lainnya">Lainnya</option>
+                        </select>
+                    </div>
+                </div>
+
+                <h3 class="text-xl font-medium text-gray-700 mt-8 mb-2">Data Ibu Kandung</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label for="ibu_nama" class="block text-sm font-medium text-gray-700 mb-1">Nama Ibu <span class="text-red-500">*</span></label>
+                        <input type="text" id="ibu_nama" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-emerald-500 focus:border-emerald-500 transition">
+                    </div>
+                    <div>
+                        <label for="ibu_pekerjaan" class="block text-sm font-medium text-gray-700 mb-1">Pekerjaan Ibu <span class="text-red-500">*</span></label>
+                        <input type="text" id="ibu_pekerjaan" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-emerald-500 focus:border-emerald-500 transition">
+                    </div>
+                    <div>
+                        <label for="ibu_hp" class="block text-sm font-medium text-gray-700 mb-1">Nomor HP Ibu</label>
+                        <input type="tel" id="ibu_hp" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-emerald-500 focus:border-emerald-500 transition">
+                    </div>
+                    <div>
+                        <label for="ibu_pendidikan" class="block text-sm font-medium text-gray-700 mb-1">Pendidikan Terakhir Ibu</label>
+                        <select id="ibu_pendidikan" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-emerald-500 focus:border-emerald-500 transition bg-white">
+                            <option value="SD">SD</option>
+                            <option value="SMP">SMP</option>
+                            <option value="SMA">SMA/SMK</option>
+                            <option value="D3">D3</option>
+                            <option value="S1">S1</option>
+                            <option value="S2">S2</option>
+                            <option value="Lainnya">Lainnya</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <!-- Tombol Navigasi -->
+                <div class="flex justify-between pt-6">
+                    <button type="button" onclick="prevStep()" class="px-6 py-3 border border-gray-300 text-gray-700 font-semibold rounded-lg shadow-md hover:bg-gray-100 transition duration-300">
+                        &larr; Kembali
+                    </button>
+                    <button type="button" onclick="nextStep()" class="px-6 py-3 bg-emerald-600 text-white font-semibold rounded-lg shadow-md hover:bg-emerald-700 transition duration-300">
+                        Lanjut ke Konfirmasi &rarr;
+                    </button>
+                </div>
+            </section>
+
+            <!-- STEP 3: Konfirmasi dan Submit -->
+            <section id="step-3" class="space-y-6 hidden">
+                <h2 class="text-2xl font-semibold text-gray-800 mb-6 border-b pb-2">Langkah 3: Konfirmasi Data</h2>
+
+                <p class="text-gray-700 mb-4">Mohon periksa kembali semua data yang telah Anda masukkan. Jika sudah yakin, klik tombol "Simpan Data Final" di bawah.</p>
+
+                <div id="summary-data" class="bg-blue-50 p-6 rounded-xl border border-blue-200">
+                    <h3 class="text-xl font-bold text-blue-800 mb-4">Ringkasan Data:</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                        <!-- Data akan diisi oleh JavaScript -->
+                    </div>
+                </div>
+
+                <!-- Tombol Navigasi dan Submit -->
+                <div class="flex justify-between pt-6">
+                    <button type="button" onclick="prevStep()" class="px-6 py-3 border border-gray-300 text-gray-700 font-semibold rounded-lg shadow-md hover:bg-gray-100 transition duration-300">
+                        &larr; Kembali Edit
+                    </button>
+                    <button type="submit" id="submit-button" class="flex items-center justify-center w-full md:w-auto px-8 py-3 bg-red-600 text-white font-bold rounded-lg shadow-lg hover:bg-red-700 transition duration-300 disabled:bg-red-400 disabled:cursor-not-allowed">
+                        <span id="submit-loading" class="hidden spinner"></span>
+                        <span id="submit-text">Simpan Data Final</span>
+                    </button>
+                </div>
+                <p class="text-center text-xs text-red-500 mt-2">Perhatian: Setelah disimpan, data hanya bisa diubah melalui operator sekolah.</p>
+            </section>
+        </form>
+
+    </div>
+
+    <!-- Script Firebase -->
+    <script type="module">
+        // Impor modul Firebase
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot, getDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Mengatur level log Firebase ke Debug (wajib)
+        setLogLevel('Debug');
+
+        // Global Variables dari Canvas Environment (MANDATORY)
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        let db;
+        let auth;
+        let userId = null;
+        let isAuthReady = false;
+
+        // --- Variabel State Aplikasi ---
+        let currentStep = 1;
+        let formData = {};
+        let isSaving = false;
+        let isDataSaved = false; // Status apakah data sudah pernah disimpan (Final)
+
+        const steps = [
+            { id: 'step-1', indicator: 'step-1-indicator' },
+            { id: 'step-2', indicator: 'step-2-indicator' },
+            { id: 'step-3', indicator: 'step-3-indicator' },
+        ];
+
+        // --- DOM Elements ---
+        const authStatusEl = document.getElementById('auth-status');
+        const loadingAuthEl = document.getElementById('loading-auth');
+        const messageBoxEl = document.getElementById('message-box');
+        const step1El = document.getElementById('step-1');
+        const step2El = document.getElementById('step-2');
+        const step3El = document.getElementById('step-3');
+        const summaryDataEl = document.getElementById('summary-data');
+        const submitButton = document.getElementById('submit-button');
+        const submitLoading = document.getElementById('submit-loading');
+        const submitText = document.getElementById('submit-text');
+
+        // Daftar ID input yang perlu disimpan/dimuat
+        const inputIds = [
+            'nisn', 'nama_lengkap', 'jurusan', 'tempat_lahir', 'tanggal_lahir', 'hp_siswa', 'sekolah_asal',
+            'ayah_nama', 'ayah_pekerjaan', 'ayah_hp', 'ayah_pendidikan',
+            'ibu_nama', 'ibu_pekerjaan', 'ibu_hp', 'ibu_pendidikan'
+        ];
+
+        /**
+         * Menampilkan pesan status (error/success)
+         * @param {string} type 'success' atau 'error'
+         * @param {string} message Pesan yang akan ditampilkan
+         */
+        const displayMessage = (type, message) => {
+            messageBoxEl.classList.remove('hidden', 'bg-red-100', 'text-red-800', 'bg-green-100', 'text-green-800');
+            if (type === 'error') {
+                messageBoxEl.classList.add('bg-red-100', 'text-red-800');
+            } else {
+                messageBoxEl.classList.add('bg-green-100', 'text-green-800');
+            }
+            messageBoxEl.innerHTML = message;
+            setTimeout(() => {
+                messageBoxEl.classList.add('hidden');
+            }, 5000);
+        };
+
+        /**
+         * Mengambil nilai dari semua input dan menyimpannya ke objek formData
+         */
+        const collectFormData = () => {
+            inputIds.forEach(id => {
+                const input = document.getElementById(id);
+                if (input) {
+                    formData[id] = input.value;
+                }
+            });
+        };
+
+        /**
+         * Mengisi formulir dengan data dari objek formData
+         */
+        const fillFormFields = () => {
+            inputIds.forEach(id => {
+                const input = document.getElementById(id);
+                if (input && formData[id] !== undefined) {
+                    input.value = formData[id];
+                }
+            });
+        };
+        
+        /**
+         * Mengambil path dokumen Firestore untuk data siswa.
+         */
+        const getDataDocRef = () => {
+             if (!db || !userId) return null;
+             // Path: /artifacts/{appId}/users/{userId}/smkn1pbg_data_entry/{documentId}
+             // Menggunakan documentId tetap 'data_siswa' untuk menyimpan semua data formulir dalam satu dokumen.
+             return doc(db, "artifacts", appId, "users", userId, "smkn1pbg_data_entry", "data_siswa");
+        };
+
+        /**
+         * Menyimpan data formulir ke Firestore.
+         */
+        window.saveData = async () => {
+            if (!isAuthReady || isSaving) return;
+            isSaving = true;
+
+            // Tampilkan loading di tombol submit
+            submitLoading.classList.remove('hidden');
+            submitText.textContent = 'Menyimpan...';
+            submitButton.disabled = true;
+
+            collectFormData();
+            const docRef = getDataDocRef();
+            
+            try {
+                // Tambahkan timestamp saat data disimpan
+                formData.lastUpdated = new Date().toISOString();
+                formData.isFinal = true; // Menandakan submit final
+                
+                // Simpan data ke Firestore
+                await setDoc(docRef, formData, { merge: true });
+                isDataSaved = true; // Perbarui status
+                
+                displayMessage('success', '✅ Data siswa berhasil **DISIMPAN FINAL** ke server! Selamat datang di SMKN 1 Purbalingga.');
+            } catch (error) {
+                console.error("Gagal menyimpan data:", error);
+                displayMessage('error', `❌ Gagal menyimpan data. Error: ${error.message}`);
+            } finally {
+                isSaving = false;
+                submitLoading.classList.add('hidden');
+                submitText.textContent = 'Simpan Data Final';
+                submitButton.disabled = false;
+                updateStepUI(); // Perbarui UI setelah menyimpan
+            }
+        };
+
+        /**
+         * Memuat data dari Firestore menggunakan onSnapshot.
+         */
+        const loadData = () => {
+            const docRef = getDataDocRef();
+            if (!docRef) return;
+            
+            // Menggunakan onSnapshot untuk real-time data
+            onSnapshot(docRef, (docSnap) => {
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    formData = data;
+                    isDataSaved = data.isFinal === true;
+                    
+                    // Isi form fields HANYA jika bukan di step konfirmasi
+                    if (currentStep < 3) {
+                         fillFormFields();
+                    }
+                    displayMessage('success', 'Data draft terakhir berhasil dimuat dari server.');
+                    updateStepUI();
+                } else {
+                    console.log("Belum ada data pendaftaran.");
+                    isDataSaved = false;
+                }
+            }, (error) => {
+                console.error("Gagal memuat data dari Firestore:", error);
+                displayMessage('error', `Gagal memuat data awal. Pastikan koneksi internet Anda stabil. Error: ${error.message}`);
+            });
+        };
+
+        /**
+         * Memperbarui tampilan indikator langkah.
+         */
+        const updateStepUI = () => {
+            steps.forEach((step, index) => {
+                const stepEl = document.getElementById(step.id);
+                const indicatorEl = document.getElementById(step.indicator);
+                const isActive = (index + 1) === currentStep;
+                
+                stepEl.classList.toggle('hidden', !isActive);
+                
+                // Update indicator styling
+                if (isActive) {
+                    indicatorEl.classList.add('step-active');
+                    indicatorEl.classList.remove('border-gray-300', 'text-gray-700');
+                } else {
+                    indicatorEl.classList.remove('step-active');
+                    indicatorEl.classList.add('border-gray-300', 'text-gray-700');
+                }
+            });
+
+            // Logika spesifik untuk Step 3 (Konfirmasi)
+            if (currentStep === 3) {
+                renderSummary();
+                // Jika data sudah final, nonaktifkan tombol submit
+                submitButton.disabled = isDataSaved;
+                submitButton.classList.toggle('bg-red-400', isDataSaved);
+                submitButton.classList.toggle('hover:bg-red-700', !isDataSaved);
+                submitText.textContent = isDataSaved ? 'Data Sudah Final Tersimpan' : 'Simpan Data Final';
+            }
+        };
+
+        /**
+         * Merender ringkasan data di Step 3
+         */
+        const renderSummary = () => {
+            collectFormData(); // Pastikan data terbaru terkumpul
+            const summary = [
+                { label: 'NISN', value: formData.nisn || '-' },
+                { label: 'Nama Lengkap', value: formData.nama_lengkap || '-' },
+                { label: 'Jurusan Diterima', value: formData.jurusan || '-' },
+                { label: 'Tempat/Tgl Lahir', value: `${formData.tempat_lahir || '-'}, ${formData.tanggal_lahir || '-'}` },
+                { label: 'HP Siswa', value: formData.hp_siswa || '-' },
+                { label: 'Sekolah Asal', value: formData.sekolah_asal || '-' },
+                { label: 'Nama Ayah', value: formData.ayah_nama || '-' },
+                { label: 'Pekerjaan Ayah', value: formData.ayah_pekerjaan || '-' },
+                { label: 'HP Ayah', value: formData.ayah_hp || '-' },
+                { label: 'Nama Ibu', value: formData.ibu_nama || '-' },
+                { label: 'Pekerjaan Ibu', value: formData.ibu_pekerjaan || '-' },
+                { label: 'HP Ibu', value: formData.ibu_hp || '-' },
+            ];
+
+            summaryDataEl.querySelector('.grid').innerHTML = summary.map(item => `
+                <div class="flex flex-col">
+                    <span class="font-medium text-gray-500">${item.label}:</span>
+                    <span class="text-gray-900 font-semibold">${item.value}</span>
+                </div>
+            `).join('');
+        };
+
+        /**
+         * Pindah ke langkah selanjutnya.
+         */
+        window.nextStep = () => {
+            // Validasi formulir pada langkah saat ini
+            const currentSection = document.getElementById(steps[currentStep - 1].id);
+            const requiredInputs = currentSection.querySelectorAll('[required]');
+            let isValid = true;
+
+            requiredInputs.forEach(input => {
+                if (!input.value) {
+                    input.classList.add('border-red-500', 'ring-red-500');
+                    isValid = false;
+                } else {
+                    input.classList.remove('border-red-500', 'ring-red-500');
+                }
+            });
+
+            if (!isValid) {
+                displayMessage('error', 'Semua *field* yang bertanda (\*) wajib diisi sebelum melanjutkan!');
+                return;
+            }
+
+            collectFormData(); // Simpan data sebelum pindah
+            if (currentStep < steps.length) {
+                currentStep++;
+                updateStepUI();
+                window.scrollTo(0, 0); // Gulir ke atas
+            }
+        };
+
+        /**
+         * Pindah ke langkah sebelumnya.
+         */
+        window.prevStep = () => {
+            if (currentStep > 1) {
+                currentStep--;
+                updateStepUI();
+                window.scrollTo(0, 0); // Gulir ke atas
+            }
+        };
+
+        /**
+         * Handler untuk submit formulir final.
+         */
+        window.submitForm = () => {
+            if (currentStep === 3 && !isDataSaved) {
+                saveData();
+            }
+        };
+
+
+        // --- FIREBASE INITIALIZATION & AUTHENTICATION ---
+        
+        /**
+         * Menginisialisasi Firebase dan otentikasi.
+         */
+        const initializeFirebase = async () => {
+            try {
+                if (!firebaseConfig) {
+                    throw new Error("Firebase config tidak tersedia.");
+                }
+
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+                
+                // 1. Tanda Tangan dengan Token Kustom (jika tersedia) atau Anonim
+                if (initialAuthToken) {
+                    await signInWithCustomToken(auth, initialAuthToken);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                // 2. Listener status otentikasi
+                onAuthStateChanged(auth, (user) => {
+                    loadingAuthEl.classList.add('hidden');
+                    if (user) {
+                        userId = user.uid;
+                        authStatusEl.innerHTML = `Terotentikasi sebagai: <span class="font-mono text-xs p-1 bg-gray-200 rounded">${userId}</span>. Mulai pengisian data Anda.`;
+                        isAuthReady = true;
+                        loadData(); // Mulai memuat data setelah otentikasi siap
+                    } else {
+                        userId = crypto.randomUUID();
+                        authStatusEl.innerHTML = `Sesi Anonim: <span class="font-mono text-xs p-1 bg-gray-200 rounded">${userId.substring(0, 8)}...</span>. Silakan isi data.`;
+                        isAuthReady = true;
+                        // Jika anonim, tetap izinkan pengisian data
+                    }
+                });
+            } catch (error) {
+                console.error("Kesalahan Firebase:", error);
+                loadingAuthEl.classList.add('hidden');
+                authStatusEl.innerHTML = `<span class="text-red-600">❌ Error Autentikasi: ${error.message}</span>`;
+            }
+        };
+
+        // Mulai inisialisasi ketika jendela dimuat
+        window.onload = () => {
+            if (firebaseConfig) {
+                initializeFirebase();
+            } else {
+                loadingAuthEl.classList.add('hidden');
+                authStatusEl.innerHTML = `<span class="text-red-600">⚠️ Database tidak aktif. Fitur simpan/muat tidak akan berfungsi.</span>`;
+                isAuthReady = true; // Tetap izinkan navigasi form
+                updateStepUI();
+            }
+        };
+
+        // Terapkan data yang dimuat ke formulir saat aplikasi pertama kali dimuat
+        updateStepUI();
+    </script>
+</body>
+</html>
